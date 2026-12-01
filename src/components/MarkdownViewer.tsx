@@ -22,6 +22,7 @@ import { useTranslation } from "../LocaleContext";
 import { svgToPng } from "../utils/svgToPng";
 import { normalizeForSearch, truncateChars } from "../utils/text";
 import { hasMathSyntax } from "../utils/markdown";
+import { computeReadingStats } from "../utils/readingStats";
 import { classifyLink, isPassiveOpenTarget } from "../dropUtils";
 import { isForbiddenPathError } from "../fsErrors";
 
@@ -642,6 +643,8 @@ export const MarkdownViewer = forwardRef<MarkdownViewerHandle, MarkdownViewerPro
   // exactly the inputs that actually affect the output.
   // singleDollarTextMath: false — $...$ を数式にすると "$5 and $10" のような
   // 通常文書のドル金額が数式に化けるため、インライン数式は $$...$$ のみ。
+  const readingStats = useMemo(() => computeReadingStats(content), [content]);
+
   const renderedMarkdown = useMemo(() => (
     <ReactMarkdown
       remarkPlugins={rehypeKatex
@@ -882,6 +885,9 @@ export const MarkdownViewer = forwardRef<MarkdownViewerHandle, MarkdownViewerPro
       {/* Scrollable content */}
       <div ref={scrollContainerRef} className="flex-1 overflow-y-auto">
         <div className="p-8 max-w-4xl mx-auto" style={{ position: "relative" }}>
+          <div className="reading-stats text-xs text-muted mb-4">
+            {t("viewer.readingStats", { words: readingStats.words.toLocaleString(), minutes: readingStats.minutes })}
+          </div>
           {gutterVisible && gutterData.length > 0 && (
             <div className="line-gutter">
               {gutterData.map((entry, i) => (
