@@ -43,6 +43,7 @@ export interface Translations {
   "viewer.search.placeholder": string;
   "viewer.search.noResults": string;
   "viewer.matchCount": string;
+  "viewer.readingStats": string;
   "viewer.lineToggle.hide": string;
   "viewer.lineToggle.show": string;
   "viewer.exportPdf": string;
@@ -175,6 +176,7 @@ const en: Translations = {
   "viewer.search.placeholder": "Search...",
   "viewer.search.noResults": "No results",
   "viewer.matchCount": "{count} match(es)",
+  "viewer.readingStats": "{words} words · {minutes} min read",
   "viewer.lineToggle.hide": "Hide line numbers",
   "viewer.lineToggle.show": "Show line numbers",
   "viewer.exportPdf": "Export PDF",
@@ -300,6 +302,7 @@ const ja: Translations = {
   "viewer.search.placeholder": "検索...",
   "viewer.search.noResults": "結果なし",
   "viewer.matchCount": "{count}件の一致",
+  "viewer.readingStats": "{words}語 · 読了目安 {minutes}分",
   "viewer.lineToggle.hide": "行番号を非表示",
   "viewer.lineToggle.show": "行番号を表示",
   "viewer.exportPdf": "PDF出力",
@@ -425,6 +428,7 @@ const zhCN: Translations = {
   "viewer.search.placeholder": "搜索...",
   "viewer.search.noResults": "无结果",
   "viewer.matchCount": "{count} 个匹配项",
+  "viewer.readingStats": "{words} 词 · 阅读约 {minutes} 分钟",
   "viewer.lineToggle.hide": "隐藏行号",
   "viewer.lineToggle.show": "显示行号",
   "viewer.exportPdf": "导出 PDF",
