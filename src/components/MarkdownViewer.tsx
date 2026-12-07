@@ -20,6 +20,7 @@ import type { ThemeSettings } from "../useSettings";
 import type { HeadingItem } from "./OutlinePanel";
 import { useTranslation } from "../LocaleContext";
 import { svgToPng } from "../utils/svgToPng";
+import { applyCodeTheme } from "../codeTheme";
 import { normalizeForSearch, truncateChars } from "../utils/text";
 import { hasMathSyntax } from "../utils/markdown";
 import { classifyLink, isPassiveOpenTarget } from "../dropUtils";
@@ -665,6 +666,7 @@ export const MarkdownViewer = forwardRef<MarkdownViewerHandle, MarkdownViewerPro
 
     const el = markdownBodyRef.current;
     const replaced: { parent: Node; img: HTMLImageElement; svg: SVGSVGElement }[] = [];
+    let restoreCodeTheme: (() => void) | undefined;
     try {
       // 1) Convert SVGs to PNGs (inline styles temporarily, then restore)
       const liveSvgs = Array.from(el.querySelectorAll("svg"));
@@ -683,7 +685,12 @@ export const MarkdownViewer = forwardRef<MarkdownViewerHandle, MarkdownViewerPro
         }
       }
 
-      // 2) Apply print-friendly styles (hidden behind overlay)
+      // 2) Apply print-friendly styles (hidden behind overlay). The code
+      // palette follows the app theme, so a dark theme would put pale tokens on
+      // the light print background; use the light palette until rendering ends.
+      const wasDarkCode = document.getElementById("hljs-theme")?.dataset.theme === "dark";
+      applyCodeTheme(false);
+      restoreCodeTheme = () => applyCodeTheme(wasDarkCode);
       el.classList.add("pdf-export");
 
       const pdfBlob: Blob = await html2pdf()
@@ -698,6 +705,8 @@ export const MarkdownViewer = forwardRef<MarkdownViewerHandle, MarkdownViewerPro
         .outputPdf("blob");
 
       // 3) Restore DOM before showing the save dialog
+      restoreCodeTheme();
+      restoreCodeTheme = undefined;
       el.classList.remove("pdf-export");
       for (const { parent, img, svg } of replaced) {
         parent.replaceChild(svg, img);
@@ -719,6 +728,7 @@ export const MarkdownViewer = forwardRef<MarkdownViewerHandle, MarkdownViewerPro
       });
     } catch (e) {
       console.error("PDF export failed:", e);
+      restoreCodeTheme?.();
       el.classList.remove("pdf-export");
       for (const { parent, img, svg } of replaced) {
         if (img.parentNode === parent) parent.replaceChild(svg, img);
