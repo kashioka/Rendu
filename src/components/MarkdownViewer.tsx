@@ -785,7 +785,7 @@ export const MarkdownViewer = forwardRef<MarkdownViewerHandle, MarkdownViewerPro
       )}
       {/* Fixed toolbar */}
       <div className="viewer-toolbar flex-shrink-0 flex items-center px-4 py-2" data-tauri-drag-region>
-        <div className="flex-1 flex items-center gap-2" data-tauri-drag-region>
+        <div className="flex-1 min-w-0 flex items-center gap-2" data-tauri-drag-region>
           <button
             onClick={() => setGutterVisible((v) => !v)}
             className="line-gutter-toggle"
@@ -813,6 +813,12 @@ export const MarkdownViewer = forwardRef<MarkdownViewerHandle, MarkdownViewerPro
             >{zoomLevel}%</button>
             <button className="zoom-btn" onClick={zoomIn} title={t("viewer.zoom.in")} aria-label={t("viewer.zoom.in")}>+</button>
           </div>
+          <span className="reading-stats text-xs text-muted truncate min-w-0" data-tauri-drag-region>
+            {t("viewer.readingStats", {
+              count: (readingStats.words + readingStats.cjkChars).toLocaleString(),
+              minutes: readingStats.minutes,
+            })}
+          </span>
         </div>
         {/* Search field */}
         <div className="relative flex-1 max-w-sm" role="search" data-tauri-drag-region>
@@ -895,9 +901,6 @@ export const MarkdownViewer = forwardRef<MarkdownViewerHandle, MarkdownViewerPro
       {/* Scrollable content */}
       <div ref={scrollContainerRef} className="flex-1 overflow-y-auto">
         <div className="p-8 max-w-4xl mx-auto" style={{ position: "relative" }}>
-          <div className="reading-stats text-xs text-muted mb-4">
-            {t("viewer.readingStats", { words: readingStats.words.toLocaleString(), minutes: readingStats.minutes })}
-          </div>
           {gutterVisible && gutterData.length > 0 && (
             <div className="line-gutter">
               {gutterData.map((entry, i) => (
