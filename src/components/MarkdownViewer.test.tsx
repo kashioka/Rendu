@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, type Mock } from 'vitest';
+import { describe, it, expect, vi, afterEach, type Mock } from 'vitest';
 import { createRef } from 'react';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -54,6 +54,10 @@ describe('hasMathSyntax', () => {
 describe('MarkdownViewer', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    document.getElementById('hljs-theme')?.remove();
   });
 
   it('shows loading state initially', () => {
