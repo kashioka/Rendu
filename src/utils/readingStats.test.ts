@@ -36,6 +36,10 @@ describe("computeReadingStats", () => {
     expect(computeReadingStats("Rendu はシンプルな reader です")).toEqual({ words: 2, cjkChars: 8, minutes: 1 });
   });
 
+  it("counts Korean text as words, since Hangul is space-separated", () => {
+    expect(computeReadingStats("안녕하세요 여러분 반갑습니다")).toEqual({ words: 3, cjkChars: 0, minutes: 1 });
+  });
+
   it("does not count fenced code, link URLs, or list markers", () => {
     const md = "```js\nconst x = 1;\n```\n[link text](https://example.com/a/b)\n1. first";
     expect(computeReadingStats(md)).toEqual({ words: 3, cjkChars: 0, minutes: 1 });

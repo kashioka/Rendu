@@ -813,12 +813,19 @@ export const MarkdownViewer = forwardRef<MarkdownViewerHandle, MarkdownViewerPro
             >{zoomLevel}%</button>
             <button className="zoom-btn" onClick={zoomIn} title={t("viewer.zoom.in")} aria-label={t("viewer.zoom.in")}>+</button>
           </div>
-          <span className="reading-stats text-xs text-muted truncate min-w-0" data-tauri-drag-region>
-            {t("viewer.readingStats", {
-              count: (readingStats.words + readingStats.cjkChars).toLocaleString(),
-              minutes: readingStats.minutes,
-            })}
-          </span>
+          {readingStats.words + readingStats.cjkChars > 0 && (
+            <span className="reading-stats text-xs text-muted truncate min-w-0" data-tauri-drag-region>
+              {readingStats.cjkChars > readingStats.words
+                ? t("viewer.readingStats.chars", {
+                  count: readingStats.cjkChars.toLocaleString(),
+                  minutes: readingStats.minutes,
+                })
+                : t("viewer.readingStats", {
+                  count: readingStats.words.toLocaleString(),
+                  minutes: readingStats.minutes,
+                })}
+            </span>
+          )}
         </div>
         {/* Search field */}
         <div className="relative flex-1 max-w-sm" role="search" data-tauri-drag-region>
