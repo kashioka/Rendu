@@ -23,6 +23,7 @@ import { svgToPng } from "../utils/svgToPng";
 import { applyCodeTheme } from "../codeTheme";
 import { normalizeForSearch, truncateChars } from "../utils/text";
 import { hasMathSyntax } from "../utils/markdown";
+import { computeReadingStats } from "../utils/readingStats";
 import { classifyLink, isPassiveOpenTarget } from "../dropUtils";
 import { isForbiddenPathError } from "../fsErrors";
 
@@ -643,6 +644,8 @@ export const MarkdownViewer = forwardRef<MarkdownViewerHandle, MarkdownViewerPro
   // exactly the inputs that actually affect the output.
   // singleDollarTextMath: false — $...$ を数式にすると "$5 and $10" のような
   // 通常文書のドル金額が数式に化けるため、インライン数式は $$...$$ のみ。
+  const readingStats = useMemo(() => computeReadingStats(content), [content]);
+
   const renderedMarkdown = useMemo(() => (
     <ReactMarkdown
       remarkPlugins={rehypeKatex
@@ -782,7 +785,7 @@ export const MarkdownViewer = forwardRef<MarkdownViewerHandle, MarkdownViewerPro
       )}
       {/* Fixed toolbar */}
       <div className="viewer-toolbar flex-shrink-0 flex items-center px-4 py-2" data-tauri-drag-region>
-        <div className="flex-1 flex items-center gap-2" data-tauri-drag-region>
+        <div className="flex-1 min-w-0 flex items-center gap-2" data-tauri-drag-region>
           <button
             onClick={() => setGutterVisible((v) => !v)}
             className="line-gutter-toggle"
@@ -810,6 +813,19 @@ export const MarkdownViewer = forwardRef<MarkdownViewerHandle, MarkdownViewerPro
             >{zoomLevel}%</button>
             <button className="zoom-btn" onClick={zoomIn} title={t("viewer.zoom.in")} aria-label={t("viewer.zoom.in")}>+</button>
           </div>
+          {readingStats.words + readingStats.cjkChars > 0 && (
+            <span className="reading-stats text-xs text-muted truncate min-w-0" data-tauri-drag-region>
+              {readingStats.cjkChars > readingStats.words
+                ? t("viewer.readingStats.chars", {
+                  count: readingStats.cjkChars.toLocaleString(),
+                  minutes: readingStats.minutes,
+                })
+                : t("viewer.readingStats", {
+                  count: readingStats.words.toLocaleString(),
+                  minutes: readingStats.minutes,
+                })}
+            </span>
+          )}
         </div>
         {/* Search field */}
         <div className="relative flex-1 max-w-sm" role="search" data-tauri-drag-region>
