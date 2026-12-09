@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, type Mock } from 'vitest';
+import { describe, it, expect, vi, afterEach, type Mock } from 'vitest';
 import { createRef } from 'react';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -23,6 +23,8 @@ import { readTextFile } from '@tauri-apps/plugin-fs';
 import { MarkdownViewer, type MarkdownViewerHandle } from './MarkdownViewer';
 import { hasMathSyntax } from '../utils/markdown';
 import { darkPreset } from '../useSettings';
+import { applyCodeTheme } from '../codeTheme';
+import html2pdf from 'html2pdf.js';
 
 describe('hasMathSyntax', () => {
   it('detects $$ inline and display math', () => {
@@ -54,12 +56,37 @@ describe('MarkdownViewer', () => {
     vi.clearAllMocks();
   });
 
+  afterEach(() => {
+    document.getElementById('hljs-theme')?.remove();
+  });
+
   it('shows loading state initially', () => {
     (readTextFile as Mock).mockReturnValue(new Promise(() => {})); // never resolves
     renderWithLocale(
       <MarkdownViewer filePath="/test.md" settings={darkPreset} />
     );
     expect(screen.getByText('Loading...')).toBeInTheDocument();
+  });
+
+  // Issue #227: the PDF is rendered on a light background, so the code block
+  // must use the light highlight palette while html2pdf runs, then the app's.
+  it('renders PDF export with the light code palette and restores the app palette', async () => {
+    applyCodeTheme(true);
+    let paletteWhileRendering: string | undefined;
+    (html2pdf as unknown as Mock).mockImplementationOnce(() => ({
+      set: vi.fn().mockReturnThis(),
+      from: vi.fn().mockReturnThis(),
+      outputPdf: vi.fn(async () => {
+        paletteWhileRendering = document.getElementById('hljs-theme')?.dataset.theme;
+        return new Blob();
+      }),
+    }));
+    (readTextFile as Mock).mockResolvedValue('# Title\n\n```js\nconst a = 1;\n```\n');
+    renderWithLocale(<MarkdownViewer filePath="/test.md" settings={darkPreset} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Export PDF' }));
+    await waitFor(() => expect(paletteWhileRendering).toBeDefined());
+    expect(paletteWhileRendering).toBe('light');
+    expect(document.getElementById('hljs-theme')?.dataset.theme).toBe('dark');
   });
 
   it('shows error state when file read fails', async () => {

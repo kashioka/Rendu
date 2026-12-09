@@ -20,8 +20,10 @@ import type { ThemeSettings } from "../useSettings";
 import type { HeadingItem } from "./OutlinePanel";
 import { useTranslation } from "../LocaleContext";
 import { svgToPng } from "../utils/svgToPng";
+import { applyCodeTheme } from "../codeTheme";
 import { normalizeForSearch, truncateChars } from "../utils/text";
 import { hasMathSyntax } from "../utils/markdown";
+import { computeReadingStats } from "../utils/readingStats";
 import { classifyLink, isPassiveOpenTarget } from "../dropUtils";
 import { isForbiddenPathError } from "../fsErrors";
 
@@ -642,6 +644,8 @@ export const MarkdownViewer = forwardRef<MarkdownViewerHandle, MarkdownViewerPro
   // exactly the inputs that actually affect the output.
   // singleDollarTextMath: false — $...$ を数式にすると "$5 and $10" のような
   // 通常文書のドル金額が数式に化けるため、インライン数式は $$...$$ のみ。
+  const readingStats = useMemo(() => computeReadingStats(content), [content]);
+
   const renderedMarkdown = useMemo(() => (
     <ReactMarkdown
       remarkPlugins={rehypeKatex
@@ -665,6 +669,7 @@ export const MarkdownViewer = forwardRef<MarkdownViewerHandle, MarkdownViewerPro
 
     const el = markdownBodyRef.current;
     const replaced: { parent: Node; img: HTMLImageElement; svg: SVGSVGElement }[] = [];
+    let restoreCodeTheme: (() => void) | undefined;
     try {
       // 1) Convert SVGs to PNGs (inline styles temporarily, then restore)
       const liveSvgs = Array.from(el.querySelectorAll("svg"));
@@ -683,7 +688,12 @@ export const MarkdownViewer = forwardRef<MarkdownViewerHandle, MarkdownViewerPro
         }
       }
 
-      // 2) Apply print-friendly styles (hidden behind overlay)
+      // 2) Apply print-friendly styles (hidden behind overlay). The code
+      // palette follows the app theme, so a dark theme would put pale tokens on
+      // the light print background; use the light palette until rendering ends.
+      const wasDarkCode = document.getElementById("hljs-theme")?.dataset.theme === "dark";
+      applyCodeTheme(false);
+      restoreCodeTheme = () => applyCodeTheme(wasDarkCode);
       el.classList.add("pdf-export");
 
       const pdfBlob: Blob = await html2pdf()
@@ -698,6 +708,8 @@ export const MarkdownViewer = forwardRef<MarkdownViewerHandle, MarkdownViewerPro
         .outputPdf("blob");
 
       // 3) Restore DOM before showing the save dialog
+      restoreCodeTheme();
+      restoreCodeTheme = undefined;
       el.classList.remove("pdf-export");
       for (const { parent, img, svg } of replaced) {
         parent.replaceChild(svg, img);
@@ -719,6 +731,7 @@ export const MarkdownViewer = forwardRef<MarkdownViewerHandle, MarkdownViewerPro
       });
     } catch (e) {
       console.error("PDF export failed:", e);
+      restoreCodeTheme?.();
       el.classList.remove("pdf-export");
       for (const { parent, img, svg } of replaced) {
         if (img.parentNode === parent) parent.replaceChild(svg, img);
@@ -772,7 +785,7 @@ export const MarkdownViewer = forwardRef<MarkdownViewerHandle, MarkdownViewerPro
       )}
       {/* Fixed toolbar */}
       <div className="viewer-toolbar flex-shrink-0 flex items-center px-4 py-2" data-tauri-drag-region>
-        <div className="flex-1 flex items-center gap-2" data-tauri-drag-region>
+        <div className="flex-1 min-w-0 flex items-center gap-2" data-tauri-drag-region>
           <button
             onClick={() => setGutterVisible((v) => !v)}
             className="line-gutter-toggle"
@@ -800,6 +813,19 @@ export const MarkdownViewer = forwardRef<MarkdownViewerHandle, MarkdownViewerPro
             >{zoomLevel}%</button>
             <button className="zoom-btn" onClick={zoomIn} title={t("viewer.zoom.in")} aria-label={t("viewer.zoom.in")}>+</button>
           </div>
+          {readingStats.words + readingStats.cjkChars > 0 && (
+            <span className="reading-stats text-xs text-muted truncate min-w-0" data-tauri-drag-region>
+              {readingStats.cjkChars > readingStats.words
+                ? t("viewer.readingStats.chars", {
+                  count: readingStats.cjkChars.toLocaleString(),
+                  minutes: readingStats.minutes,
+                })
+                : t("viewer.readingStats", {
+                  count: readingStats.words.toLocaleString(),
+                  minutes: readingStats.minutes,
+                })}
+            </span>
+          )}
         </div>
         {/* Search field */}
         <div className="relative flex-1 max-w-sm" role="search" data-tauri-drag-region>
