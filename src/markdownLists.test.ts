@@ -16,4 +16,13 @@ describe('markdown list markers', () => {
     expect(listStyleTypeOf('\\.markdown-body ul')).toBe('disc');
     expect(listStyleTypeOf('\\.markdown-body ol')).toBe('decimal');
   });
+
+  it('uses per-level bullets for nested unordered lists', () => {
+    expect(listStyleTypeOf('\\.markdown-body ul ul')).toBe('circle');
+    expect(listStyleTypeOf('\\.markdown-body ul ul ul')).toBe('square');
+  });
+
+  it('hides bullets on task lists', () => {
+    expect(listStyleTypeOf('\\.markdown-body \\.contains-task-list')).toBe('none');
+  });
 });
