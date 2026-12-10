@@ -1,6 +1,6 @@
 [package]
 name = "rendu"
-version = "0.11.4"
+version = "0.12.0"
 description = "Lightweight desktop Markdown viewer"
 authors = ["Hideo Kashioka"]
 license = "MIT"
