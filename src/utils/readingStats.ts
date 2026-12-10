@@ -14,12 +14,18 @@ export interface ReadingStats {
 // U+30FC (ー) is the Katakana prolonged sound mark; it is not in the Katakana script.
 const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー]/gu;
 const WORD = /[\p{L}\p{N}]+/gu;
+// YAML front matter as remark-frontmatter (default options) detects it, so it is
+// hidden in the viewer: `---` on the very first line (after an optional BOM),
+// closed by the first `---` line; trailing spaces/tabs are allowed and lines may
+// end in LF, CRLF or a lone CR. The lazy `??` tries an empty block first, so
+// `---` right after the opening fence closes it instead of becoming content.
+const FRONT_MATTER = /^\uFEFF?---[ \t]*(?:\r\n?|\n)(?:[\s\S]*?(?:\r\n?|\n))??---[ \t]*(?:\r\n?|\n|$)/;
 
-/** Drop Markdown syntax that is not reading text: fenced code, link targets, URLs, HTML tags, list markers. */
+/** Drop Markdown syntax that is not reading text: front matter, fenced code, link targets, URLs, HTML tags, list markers. */
 function toPlainText(markdown: string): string {
   const lines: string[] = [];
   let fence: { char: string; length: number } | null = null;
-  for (const line of markdown.split("\n")) {
+  for (const line of markdown.replace(FRONT_MATTER, "").split("\n")) {
     const trimmed = line.trim();
     if (fence) {
       const closes = trimmed.length >= fence.length && [...trimmed].every((c) => c === fence!.char);

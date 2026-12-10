@@ -1,4 +1,8 @@
 import { describe, it, expect } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import ReactMarkdown from "react-markdown";
+import remarkFrontmatter from "remark-frontmatter";
 import { computeReadingStats } from "./readingStats";
 
 describe("computeReadingStats", () => {
@@ -38,6 +42,42 @@ describe("computeReadingStats", () => {
 
   it("counts Korean text as words, since Hangul is space-separated", () => {
     expect(computeReadingStats("안녕하세요 여러분 반갑습니다")).toEqual({ words: 3, cjkChars: 0, minutes: 1 });
+  });
+
+  // Issue #249: front matter is hidden in the viewer, so it must not be counted
+  // (otherwise a 4-character Japanese body showed "11語").
+  it("does not count YAML front matter", () => {
+    const md = "---\ntitle: My Post\ntags: [a, b, c]\ndate: 2026-12-09\n---\n\n本文です。";
+    expect(computeReadingStats(md)).toEqual({ words: 0, cjkChars: 4, minutes: 1 });
+  });
+
+  it("strips front matter exactly when the viewer hides it", () => {
+    // Render with remark-frontmatter as the viewer does and take the visible text;
+    // the counts from the source must match the counts of what is shown.
+    const visibleText = (md: string) =>
+      renderToStaticMarkup(createElement(ReactMarkdown, { remarkPlugins: [remarkFrontmatter] }, md))
+        .replace(/<[^>]*>/g, " ");
+    const cases = [
+      "---\ntitle: a\n---\n本文",
+      "---\r\ntitle: a\r\n---\r\n本文",
+      "---\n---\n本文",
+      "--- \ntitle: a\n---\t\n本文",
+      "\uFEFF---\ntitle: a\n---\n本文",
+      "---\ntitle: a\n---",
+      "---\ntitle: a\n本文",
+      "\n---\ntitle: a\n---\n本文",
+      "----\ntitle: a\n----\n本文",
+      "---\ntitle: a\n...\n本文",
+      " ---\ntitle: a\n---\n本文",
+      // Empty front matter followed by a thematic break later in the body.
+      "---\n---\nHello world\n\n---\n本文",
+      // Lone CR and mixed line endings.
+      "---\rtitle: a\r---\r本文",
+      "---\ntitle: a\n---\r本文",
+    ];
+    for (const md of cases) {
+      expect(computeReadingStats(md), JSON.stringify(md)).toEqual(computeReadingStats(visibleText(md)));
+    }
   });
 
   it("does not count fenced code, link URLs, or list markers", () => {
