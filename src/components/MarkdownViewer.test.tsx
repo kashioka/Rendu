@@ -7,12 +7,8 @@ import { LocaleProvider } from '../LocaleContext';
 
 vi.mock('@tauri-apps/plugin-fs', () => import('../test/mocks/tauri-fs'));
 vi.mock('@tauri-apps/plugin-dialog', () => import('../test/mocks/tauri-dialog'));
-vi.mock('html2pdf.js', () => ({
-  default: vi.fn(() => ({
-    set: vi.fn().mockReturnThis(),
-    from: vi.fn().mockReturnThis(),
-    outputPdf: vi.fn().mockResolvedValue(new Blob()),
-  })),
+vi.mock('../utils/pdfExport', () => ({
+  renderPdfBlob: vi.fn().mockResolvedValue(new Blob()),
 }));
 vi.mock('mermaid', () => import('../test/mocks/mermaid'));
 vi.mock('../utils/svgToPng', () => ({
@@ -24,7 +20,7 @@ import { MarkdownViewer, type MarkdownViewerHandle } from './MarkdownViewer';
 import { hasMathSyntax } from '../utils/markdown';
 import { darkPreset } from '../useSettings';
 import { applyCodeTheme } from '../codeTheme';
-import html2pdf from 'html2pdf.js';
+import { renderPdfBlob } from '../utils/pdfExport';
 
 describe('hasMathSyntax', () => {
   it('detects $$ inline and display math', () => {
@@ -73,14 +69,10 @@ describe('MarkdownViewer', () => {
   it('renders PDF export with the light code palette and restores the app palette', async () => {
     applyCodeTheme(true);
     let paletteWhileRendering: string | undefined;
-    (html2pdf as unknown as Mock).mockImplementationOnce(() => ({
-      set: vi.fn().mockReturnThis(),
-      from: vi.fn().mockReturnThis(),
-      outputPdf: vi.fn(async () => {
-        paletteWhileRendering = document.getElementById('hljs-theme')?.dataset.theme;
-        return new Blob();
-      }),
-    }));
+    (renderPdfBlob as Mock).mockImplementationOnce(async () => {
+      paletteWhileRendering = document.getElementById('hljs-theme')?.dataset.theme;
+      return new Blob();
+    });
     (readTextFile as Mock).mockResolvedValue('# Title\n\n```js\nconst a = 1;\n```\n');
     renderWithLocale(<MarkdownViewer filePath="/test.md" settings={darkPreset} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Export PDF' }));

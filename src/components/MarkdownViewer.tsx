@@ -2,7 +2,6 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState, useCallba
 import { readTextFile, stat } from "@tauri-apps/plugin-fs";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { invoke } from "@tauri-apps/api/core";
-import html2pdf from "html2pdf.js";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkFrontmatter from "remark-frontmatter";
@@ -20,6 +19,7 @@ import type { ThemeSettings } from "../useSettings";
 import type { HeadingItem } from "./OutlinePanel";
 import { useTranslation } from "../LocaleContext";
 import { svgToPng } from "../utils/svgToPng";
+import { renderPdfBlob } from "../utils/pdfExport";
 import { applyCodeTheme } from "../codeTheme";
 import { normalizeForSearch, truncateChars } from "../utils/text";
 import { hasMathSyntax } from "../utils/markdown";
@@ -696,16 +696,12 @@ export const MarkdownViewer = forwardRef<MarkdownViewerHandle, MarkdownViewerPro
       restoreCodeTheme = () => applyCodeTheme(wasDarkCode);
       el.classList.add("pdf-export");
 
-      const pdfBlob: Blob = await html2pdf()
-        .set({
-          margin: 10,
-          filename: "output.pdf",
-          image: { type: "jpeg", quality: 0.98 },
-          html2canvas: { scale: 2, backgroundColor: "#ffffff" },
-          jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-        })
-        .from(el)
-        .outputPdf("blob");
+      const pdfBlob = await renderPdfBlob(el, {
+        margin: 10,
+        image: { type: "jpeg", quality: 0.98 },
+        html2canvas: { scale: 2, backgroundColor: "#ffffff" },
+        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+      });
 
       // 3) Restore DOM before showing the save dialog
       restoreCodeTheme();
