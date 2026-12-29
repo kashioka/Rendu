@@ -216,7 +216,9 @@ function flatten(s: StoredSettings): ThemeSettings {
 /** Apply all theme settings as CSS custom properties on <html> + window theme */
 function applyThemeToDOM(s: ThemeSettings) {
   const isDark = s.preset === "dark" || (s.preset === "system" && prefersDarkMode());
-  try { getCurrentWindow().setTheme(isDark ? "dark" : "light").catch(() => {}); } catch { /* outside Tauri runtime */ }
+  // System passes null so the native window keeps following the OS instead of being pinned.
+  const windowTheme = s.preset === "system" ? null : s.preset;
+  try { getCurrentWindow().setTheme(windowTheme).catch(() => {}); } catch { /* outside Tauri runtime */ }
   const root = document.documentElement;
   root.style.setProperty("--app-bg", s.appBg);
   root.style.setProperty("--sidebar-bg", s.sidebarBg);
