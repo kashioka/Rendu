@@ -31,7 +31,7 @@ libc = "0.2"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
 parking_lot = "0.13"
 notify = "8"
-notify-debouncer-mini = "0.7"
+notify-debouncer-mini = "0.8"
 tauri-plugin-playwright = { version = "0.2", optional = true }
 tauri-plugin-persisted-scope = "2.4.3"
 
