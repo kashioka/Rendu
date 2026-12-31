@@ -10,6 +10,9 @@ vi.mock('@tauri-apps/plugin-dialog', () => import('../test/mocks/tauri-dialog'))
 vi.mock('../utils/pdfExport', () => ({
   renderPdfBlob: vi.fn().mockResolvedValue(new Blob()),
 }));
+vi.mock('../utils/pdfListGutter', () => ({
+  widenListGutters: vi.fn(() => () => {}),
+}));
 vi.mock('mermaid', () => import('../test/mocks/mermaid'));
 vi.mock('../utils/svgToPng', () => ({
   svgToPng: vi.fn().mockResolvedValue({ dataUrl: '', width: 0, height: 0 }),
@@ -21,6 +24,7 @@ import { hasMathSyntax } from '../utils/markdown';
 import { darkPreset } from '../useSettings';
 import { applyCodeTheme } from '../codeTheme';
 import { renderPdfBlob } from '../utils/pdfExport';
+import { widenListGutters } from '../utils/pdfListGutter';
 
 describe('hasMathSyntax', () => {
   it('detects $$ inline and display math', () => {
@@ -79,6 +83,31 @@ describe('MarkdownViewer', () => {
     await waitFor(() => expect(paletteWhileRendering).toBeDefined());
     expect(paletteWhileRendering).toBe('light');
     expect(document.getElementById('hljs-theme')?.dataset.theme).toBe('dark');
+  });
+
+  // Wide list markers ("1073.") are cut off at the PDF's left edge unless the
+  // list gets more room; the room must be there while html2pdf measures and
+  // renders, and gone afterwards, also when rendering fails.
+  it.each([
+    ['succeeds', () => Promise.resolve(new Blob())],
+    ['fails', () => Promise.reject(new Error('boom'))],
+  ])('widens list gutters only while the PDF renders (render %s)', async (_, outcome) => {
+    let widenedWhileRendering: boolean | undefined;
+    const restore = vi.fn();
+    (widenListGutters as Mock).mockImplementationOnce((el: HTMLElement) => {
+      expect(el.classList.contains('pdf-export')).toBe(true);
+      return restore;
+    });
+    (renderPdfBlob as Mock).mockImplementationOnce(() => {
+      widenedWhileRendering = restore.mock.calls.length === 0;
+      return outcome();
+    });
+    (readTextFile as Mock).mockResolvedValue('1073. a\n1074. b\n');
+    renderWithLocale(<MarkdownViewer filePath="/test.md" settings={darkPreset} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Export PDF' }));
+    await waitFor(() => expect(restore).toHaveBeenCalledTimes(1));
+    expect(widenListGutters).toHaveBeenCalledTimes(1);
+    expect(widenedWhileRendering).toBe(true);
   });
 
   it('shows error state when file read fails', async () => {
