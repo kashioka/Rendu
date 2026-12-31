@@ -82,7 +82,12 @@ interface FakeRun {
  */
 function fakeHtml2pdf(
   totalCss: number,
-  opts: { failOnChunk?: number; canvasHeight?: number; lateImageCss?: number } = {},
+  opts: {
+    failOnChunk?: number;
+    canvasHeight?: number;
+    lateImageCss?: number;
+    prepareClone?: (inner: HTMLElement) => void;
+  } = {},
 ) {
   const runs: FakeRun[] = [];
   const clones: HTMLElement[] = [];
@@ -140,6 +145,7 @@ function fakeHtml2pdf(
           inner.style.marginTop = '12px';
           box.appendChild(inner);
           doc.body.appendChild(box);
+          opts.prepareClone?.(inner);
           const h2c = run.opt.html2canvas as {
             onclone: (d: Document) => void;
             onrendered: (c: HTMLCanvasElement) => void;
@@ -200,6 +206,36 @@ describe('renderPdfBlob', () => {
         expect(box.style.height).toBe('');
       }
     });
+  });
+
+  it('paints only the line fragments of wrapped inline code in each chunk', async () => {
+    const { clones } = fakeHtml2pdf(50000, {
+      prepareClone(inner) {
+        inner.innerHTML = '<p>Before <strong><code>engine-test.bat</code></strong> after <code>short</code></p><pre><code>block</code></pre>';
+        const [wrapped, single, block] = inner.querySelectorAll('code');
+        const lines = [new DOMRect(220, 37, 60, 20), new DOMRect(20, 64, 70, 20)];
+        for (const code of [wrapped, single, block]) {
+          code.style.setProperty('background', 'rgb(243, 244, 246)', 'important');
+          vi.spyOn(code, 'getClientRects').mockReturnValue(
+            (code === single ? lines.slice(0, 1) : lines) as unknown as DOMRectList,
+          );
+          vi.spyOn(code, 'getBoundingClientRect').mockReturnValue(new DOMRect(20, 37, 260, 47));
+        }
+      },
+    });
+
+    await renderPdfBlob(document.createElement('div'), OPT);
+
+    expect(clones.length).toBeGreaterThan(1);
+    for (const clone of clones) {
+      const [wrapped, single, block] = clone.querySelectorAll('code');
+      expect(wrapped.style.backgroundPosition).toBe('200px 0px, 0px 27px');
+      expect(wrapped.style.backgroundSize).toBe('60px 20px, 70px 20px');
+      expect(wrapped.style.backgroundRepeat).toBe('no-repeat, no-repeat');
+      expect(wrapped.style.backgroundImage).toContain('rgb(243, 244, 246)');
+      expect(single.style.backgroundColor).toBe('rgb(243, 244, 246)');
+      expect(block.style.backgroundColor).toBe('rgb(243, 244, 246)');
+    }
   });
 
   it('renders every chunk from one snapshot, not the live element', async () => {

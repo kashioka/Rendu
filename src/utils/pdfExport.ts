@@ -89,6 +89,24 @@ function removeOverlays(): void {
   document.querySelectorAll(".html2pdf__overlay").forEach((o) => o.remove());
 }
 
+function paintWrappedCode(inner: HTMLElement): void {
+  // html2canvas paints a single background over the union of all the lines,
+  // obscuring adjacent text. Give each fragment a solid, non-repeating layer
+  // relative to that same box, without changing line breaks or page height.
+  for (const code of inner.querySelectorAll("code")) {
+    if (code.closest("pre")) continue;
+    const rects = code.getClientRects();
+    if (rects.length < 2) continue;
+    const bounds = code.getBoundingClientRect();
+    const color = code.ownerDocument.defaultView!.getComputedStyle(code).backgroundColor;
+    const layers = Array.from(rects, (r) => {
+      const position = `${r.left - bounds.left}px ${r.top - bounds.top}px`;
+      return `linear-gradient(${color}, ${color}) ${position} / ${r.width}px ${r.height}px no-repeat`;
+    });
+    code.style.setProperty("background", layers.join(", "), "important");
+  }
+}
+
 export async function renderPdfBlob(el: HTMLElement, opt: PdfExportOptions): Promise<Blob> {
   try {
     // Measure the container html2pdf builds (fixed A4 inner width).
@@ -133,6 +151,7 @@ export async function renderPdfBlob(el: HTMLElement, opt: PdfExportOptions): Pro
           box.style.height = `${chunk.heightCss}px`;
           box.style.overflow = "hidden";
         }
+        paintWrappedCode(inner);
       };
       const onrendered = (canvas: HTMLCanvasElement) => {
         // The plan assumes html2pdf's page height for this canvas width; if
