@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* html2canvas measures the font baseline with a temporary <img> under <body>;
+   preflight's display: block would put it on its own line (#263) */
+body > div:not(#root) > img { display: inline-block; }
+
 html, body, #root {
   height: 100%;
   margin: 0;
