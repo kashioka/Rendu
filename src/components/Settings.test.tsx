@@ -1,9 +1,10 @@
+import { useState } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithLocale } from '../test/helpers';
 import { Settings } from './Settings';
-import { darkPreset, systemPreset } from '../useSettings';
+import { darkPreset, lightPreset, systemPreset, type ThemeSettings } from '../useSettings';
 
 describe('Settings', () => {
   const defaultProps = {
@@ -61,6 +62,37 @@ describe('Settings', () => {
     expect(onApplyPreset).toHaveBeenCalledWith('light');
   });
 
+  it.each([
+    { base: darkPreset, name: 'Midnight' },
+    { base: lightPreset, name: 'Sepia' },
+  ])('applies and undoes the $name palette', async ({ base, name }) => {
+    const initial = { ...base, appBg: '#123456', mdLinkColor: '#abcdef' };
+    const onChange = vi.fn();
+    function Panel() {
+      const [settings, setSettings] = useState(initial);
+      const change = (patch: Partial<ThemeSettings>) => {
+        onChange(patch);
+        setSettings((previous) => ({ ...previous, ...patch }));
+      };
+      return <Settings {...defaultProps} settings={settings} onChange={change} onClose={() => defaultProps.onClose()} />;
+    }
+    renderWithLocale(<Panel />);
+    const button = screen.getByRole('button', { name: `${name} Apply` });
+    await userEvent.click(button);
+    const patch = onChange.mock.calls[0][0];
+    expect(Object.keys(patch).sort()).toEqual(
+      Object.keys(base).filter((key) => key !== 'preset' && key !== 'locale').sort(),
+    );
+    expect(patch.appBg).not.toBe(base.appBg);
+    expect(patch.mdLinkColor).not.toBe(base.mdLinkColor);
+    expect(patch.mermaidBg).not.toBe(base.mermaidBg);
+    expect(button).toHaveAccessibleName(`${name} Undo`);
+    expect(button).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect({ ...base, ...onChange.mock.calls[1][0] }).toEqual(initial);
+    expect(button).toHaveAccessibleName(`${name} Apply`);
+  });
+
   it('shows color picker sections when a concrete preset is selected', () => {
     renderWithLocale(<Settings {...defaultProps} settings={darkPreset} />);
     expect(screen.getByText('App Colors')).toBeInTheDocument();
@@ -70,6 +102,7 @@ describe('Settings', () => {
 
   it('hides color picker sections and shows a note while System is selected', () => {
     renderWithLocale(<Settings {...defaultProps} settings={systemPreset} />);
+    expect(screen.queryByRole('button', { name: /Midnight|Sepia/ })).not.toBeInTheDocument();
     expect(screen.queryByText('App Colors')).not.toBeInTheDocument();
     expect(screen.queryByText('Markdown Colors')).not.toBeInTheDocument();
     expect(screen.queryByText('Mermaid Diagram Colors')).not.toBeInTheDocument();

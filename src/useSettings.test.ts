@@ -6,7 +6,7 @@ vi.mock('@tauri-apps/api/path', () => import('./test/mocks/tauri-path'));
 vi.mock('@tauri-apps/api/window', () => import('./test/mocks/tauri-window'));
 vi.mock('@tauri-apps/api/core', () => import('./test/mocks/tauri-core'));
 
-import { useSettings, migrateStored, darkPreset, lightPreset, systemPreset, presets } from './useSettings';
+import { useSettings, migrateStored, darkPreset, lightPreset, systemPreset, presets, midnightColors, sepiaColors } from './useSettings';
 
 describe('useSettings', () => {
   it('has dark, light, and system presets', () => {
@@ -41,6 +41,25 @@ describe('useSettings', () => {
     // Wait for async loadFromFile
     await act(async () => {});
     expect(result.current.settings.preset).toBe('system');
+  });
+
+  it('keeps reading colors in their own palette across switches and resets', async () => {
+    const { result } = renderHook(() => useSettings());
+    await act(async () => {});
+    act(() => {
+      result.current.applyPreset('light');
+      result.current.setSettings({ locale: 'ja', ...sepiaColors });
+      result.current.applyPreset('dark');
+      result.current.setSettings(midnightColors);
+    });
+    expect(result.current.settings).toEqual({ preset: 'dark', locale: 'ja', ...midnightColors });
+    act(() => result.current.applyPreset('light'));
+    expect(result.current.settings).toEqual({ preset: 'light', locale: 'ja', ...sepiaColors });
+    expect(document.documentElement.style.getPropertyValue('--md-link')).toBe(sepiaColors.mdLinkColor);
+    act(() => result.current.resetPreset());
+    expect(result.current.settings).toEqual({ ...lightPreset, locale: 'ja' });
+    act(() => result.current.applyPreset('dark'));
+    expect(result.current.settings).toEqual({ preset: 'dark', locale: 'ja', ...midnightColors });
   });
 
   it('patches settings with setSettings', async () => {

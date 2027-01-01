@@ -79,6 +79,11 @@ export interface Translations {
   "settings.autoSave": string;
   "settings.systemColorsNote": string;
   "settings.resetColors": string;
+  "settings.palette.midnight": string;
+  "settings.palette.sepia": string;
+  "settings.palette.apply": string;
+  "settings.palette.undo": string;
+  "settings.palette.applied": string;
 
   // Settings - App Colors
   "settings.color.background": string;
@@ -216,6 +221,11 @@ const en: Translations = {
   "settings.autoSave": "Settings are saved automatically.",
   "settings.systemColorsNote": "Colors follow your system's light/dark setting automatically. Choose Dark or Light to customize colors.",
   "settings.resetColors": "Reset to defaults",
+  "settings.palette.midnight": "Midnight",
+  "settings.palette.sepia": "Sepia",
+  "settings.palette.apply": "Apply",
+  "settings.palette.undo": "Undo",
+  "settings.palette.applied": "Applied",
 
   "settings.color.background": "Background",
   "settings.color.sidebar": "Sidebar",
@@ -343,6 +353,11 @@ const ja: Translations = {
   "settings.autoSave": "設定は自動的に保存されます。",
   "settings.systemColorsNote": "システムテーマ選択中は、配色が OS のライト/ダーク設定に自動で従います。色をカスタマイズするには Dark または Light を選んでください。",
   "settings.resetColors": "既定に戻す",
+  "settings.palette.midnight": "ミッドナイト",
+  "settings.palette.sepia": "セピア",
+  "settings.palette.apply": "適用",
+  "settings.palette.undo": "元に戻す",
+  "settings.palette.applied": "適用済み",
 
   "settings.color.background": "背景",
   "settings.color.sidebar": "サイドバー",
@@ -470,6 +485,11 @@ const zhCN: Translations = {
   "settings.autoSave": "设置会自动保存。",
   "settings.systemColorsNote": "选择「跟随系统」时，配色会自动跟随系统的浅色/深色设置。如需自定义颜色，请选择「深色」或「浅色」。",
   "settings.resetColors": "恢复默认",
+  "settings.palette.midnight": "午夜蓝",
+  "settings.palette.sepia": "暖纸色",
+  "settings.palette.apply": "应用",
+  "settings.palette.undo": "撤销",
+  "settings.palette.applied": "已应用",
 
   "settings.color.background": "背景",
   "settings.color.sidebar": "侧边栏",
