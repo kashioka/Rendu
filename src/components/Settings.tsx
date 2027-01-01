@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import type { ThemeSettings } from "../useSettings";
+import { colorsOf, midnightColors, sepiaColors, type ColorSet, type ThemeSettings } from "../useSettings";
 import { useTranslation } from "../LocaleContext";
 import type { Locale } from "../i18n";
 
@@ -41,6 +41,42 @@ function ColorRow({
   );
 }
 
+function ReadingPalette({ settings, onChange }: Pick<SettingsProps, "settings" | "onChange">) {
+  const { t } = useTranslation();
+  const [previous, setPrevious] = useState<ColorSet | null>(null);
+  const dark = settings.preset === "dark";
+  const colors = dark ? midnightColors : sepiaColors;
+  const applied = Object.entries(colors).every(([key, value]) => settings[key as keyof ColorSet] === value);
+  const swatches = [colors.appBg, colors.textColor, colors.mdLinkColor, colors.mermaidNoteBg];
+
+  function toggle() {
+    if (applied && previous) {
+      onChange(previous);
+      setPrevious(null);
+    } else {
+      setPrevious(colorsOf(settings));
+      onChange(colors);
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      disabled={applied && !previous}
+      className="settings-input flex w-full items-center gap-3 rounded-lg px-3 py-2 mb-4 text-sm enabled:hover:bg-[var(--hover-bg)]"
+    >
+      <span aria-hidden="true" className="flex overflow-hidden rounded border border-[var(--border-color)]">
+        {swatches.map((color) => <span key={color} className="h-6 w-4" style={{ backgroundColor: color }} />)}
+      </span>
+      <span className="font-medium">{t(dark ? "settings.palette.midnight" : "settings.palette.sepia")}</span>{" "}
+      <span className="ml-auto text-xs">
+        {t(!applied ? "settings.palette.apply" : previous ? "settings.palette.undo" : "settings.palette.applied")}
+      </span>
+    </button>
+  );
+}
+
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
@@ -73,7 +109,7 @@ export function Settings({ settings, onChange, onApplyPreset, onResetPreset, onC
     if (!panel) return;
     const focusable = () =>
       Array.from(panel.querySelectorAll<HTMLElement>("button, input, [tabindex]:not([tabindex='-1'])"));
-    focusable()[0]?.focus();
+    if (!panel.contains(document.activeElement)) focusable()[0]?.focus();
 
     const handler = (e: KeyboardEvent) => {
       if (e.key === "Escape") { onClose(); return; }
@@ -198,6 +234,7 @@ export function Settings({ settings, onChange, onApplyPreset, onResetPreset, onC
             </div>
           ) : (
             <>
+              <ReadingPalette key={settings.preset} settings={settings} onChange={onChange} />
               <Section title={t("settings.appColors")}>
                 <ColorRow label={t("settings.color.background")} value={settings.appBg} settingKey="appBg" onChange={onChange} />
                 <ColorRow label={t("settings.color.sidebar")} value={settings.sidebarBg} settingKey="sidebarBg" onChange={onChange} />

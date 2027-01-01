@@ -110,7 +110,7 @@ export const presets = { dark: darkPreset, light: lightPreset, system: systemPre
 const CONFIG_FILE = "settings.json";
 
 /** Per-theme color set — every field except locale/preset. */
-type ColorSet = Omit<ThemeSettings, "locale" | "preset">;
+export type ColorSet = Omit<ThemeSettings, "locale" | "preset">;
 
 /** Persisted shape: one customizable color set per concrete theme. */
 interface StoredSettings {
@@ -120,7 +120,7 @@ interface StoredSettings {
   light: ColorSet;
 }
 
-function colorsOf(p: ThemeSettings): ColorSet {
+export function colorsOf(p: ThemeSettings): ColorSet {
   const colors = { ...p } as Partial<ThemeSettings>;
   delete colors.locale;
   delete colors.preset;
@@ -129,6 +129,66 @@ function colorsOf(p: ThemeSettings): ColorSet {
 
 const darkColors = colorsOf(darkPreset);
 const lightColors = colorsOf(lightPreset);
+
+// These replace the active palette's colors without changing the window mode or locale.
+export const midnightColors: ColorSet = {
+  appBg: "#151f36",
+  sidebarBg: "#10192e",
+  textColor: "#dce8f7",
+  textMuted: "#a4b7d6",
+  borderColor: "#435577",
+  buttonBg: "#304566",
+  buttonText: "#edf4ff",
+  hoverBg: "#2c3e60",
+  selectedBg: "#264b66",
+  selectedText: "#a9f3e7",
+  mdHeadingColor: "#f1f6ff",
+  mdLinkColor: "#81e3d6",
+  mdCodeBg: "#10192e",
+  mdCodeText: "#d6e6f6",
+  mdBorderColor: "#50668b",
+  mermaidTheme: "base",
+  mermaidBg: "#10192e",
+  mermaidPrimaryColor: "#284664",
+  mermaidPrimaryTextColor: "#e4efff",
+  mermaidLineColor: "#aac2e8",
+  mermaidSecondaryColor: "#36416b",
+  mermaidNoteBg: "#fae3aa",
+  mermaidNoteTextColor: "#302512",
+  mermaidActorBg: "#1f5359",
+  mermaidActorTextColor: "#dcfffa",
+  mermaidSignalTextColor: "#dce8f7",
+};
+
+export const sepiaColors: ColorSet = {
+  appBg: "#faf3df",
+  sidebarBg: "#f1e7cd",
+  textColor: "#382d24",
+  textMuted: "#715e4d",
+  borderColor: "#cdbb99",
+  buttonBg: "#e8d8b7",
+  buttonText: "#463323",
+  hoverBg: "#eadfc4",
+  selectedBg: "#ead5aa",
+  selectedText: "#552f13",
+  mdHeadingColor: "#49270f",
+  mdLinkColor: "#903b12",
+  mdCodeBg: "#f1e7cd",
+  mdCodeText: "#3d3024",
+  mdBorderColor: "#bca783",
+  mermaidTheme: "base",
+  mermaidBg: "#faf3df",
+  mermaidPrimaryColor: "#e6c79b",
+  mermaidPrimaryTextColor: "#382d24",
+  mermaidLineColor: "#745236",
+  mermaidSecondaryColor: "#dbdfbc",
+  mermaidNoteBg: "#f7dda8",
+  mermaidNoteTextColor: "#432d17",
+  mermaidActorBg: "#dbc4a0",
+  mermaidActorTextColor: "#392410",
+  mermaidSignalTextColor: "#382d24",
+};
+
 const COLOR_KEYS = Object.keys(darkColors) as (keyof ColorSet)[];
 
 const defaultStored: StoredSettings = {
