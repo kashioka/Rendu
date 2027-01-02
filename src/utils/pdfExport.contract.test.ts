@@ -54,10 +54,15 @@ describe('html2pdf.js internals used by renderPdfBlob', () => {
     // html2canvas appends a temporary <div> with a span and a 1x1 <img> under
     // <body> to measure the font baseline (FontMetrics.parseMetrics). Tailwind
     // preflight's `display: block` would wrap that <img> onto its own line.
-    // Load the real app CSS and check the computed style of that structure,
-    // and that an app image inside #root is not affected.
+    // Vitest does not resolve index.css's `@import "tailwindcss"`, so load the
+    // real preflight first (unlayered, so it is at least as strong as the
+    // layered original), then the app CSS, and check the computed style of
+    // that structure and of an app image inside #root.
     const style = document.createElement('style');
-    style.textContent = readFileSync('src/index.css', 'utf8');
+    style.textContent = [
+      readFileSync('node_modules/tailwindcss/preflight.css', 'utf8'),
+      readFileSync('src/index.css', 'utf8'),
+    ].join('\n');
     const root = document.createElement('div');
     root.id = 'root';
     const appImg = document.createElement('img');
@@ -70,7 +75,8 @@ describe('html2pdf.js internals used by renderPdfBlob', () => {
     document.body.append(root, measure);
     try {
       expect(getComputedStyle(measureImg).display).toBe('inline-block');
-      expect(getComputedStyle(appImg).display).not.toBe('inline-block');
+      // Proves preflight's rule is loaded; without it this test checks nothing.
+      expect(getComputedStyle(appImg).display).toBe('block');
     } finally {
       style.remove();
       root.remove();
