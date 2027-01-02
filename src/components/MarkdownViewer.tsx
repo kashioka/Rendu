@@ -20,6 +20,7 @@ import type { HeadingItem } from "./OutlinePanel";
 import { useTranslation } from "../LocaleContext";
 import { svgToPng } from "../utils/svgToPng";
 import { renderPdfBlob } from "../utils/pdfExport";
+import { widenListGutters } from "../utils/pdfListGutter";
 import { applyCodeTheme } from "../codeTheme";
 import { normalizeForSearch, truncateChars } from "../utils/text";
 import { hasMathSyntax } from "../utils/markdown";
@@ -670,6 +671,7 @@ export const MarkdownViewer = forwardRef<MarkdownViewerHandle, MarkdownViewerPro
     const el = markdownBodyRef.current;
     const replaced: { parent: Node; img: HTMLImageElement; svg: SVGSVGElement }[] = [];
     let restoreCodeTheme: (() => void) | undefined;
+    let restoreListGutters: (() => void) | undefined;
     try {
       // 1) Convert SVGs to PNGs (inline styles temporarily, then restore)
       const liveSvgs = Array.from(el.querySelectorAll("svg"));
@@ -695,6 +697,9 @@ export const MarkdownViewer = forwardRef<MarkdownViewerHandle, MarkdownViewerPro
       applyCodeTheme(false);
       restoreCodeTheme = () => applyCodeTheme(wasDarkCode);
       el.classList.add("pdf-export");
+      // Make room for wide list markers (e.g. "1073.") that would be cut off at
+      // the left edge of the PDF. Measured with the print styles applied.
+      restoreListGutters = widenListGutters(el);
 
       const pdfBlob = await renderPdfBlob(el, {
         margin: 10,
@@ -706,6 +711,8 @@ export const MarkdownViewer = forwardRef<MarkdownViewerHandle, MarkdownViewerPro
       // 3) Restore DOM before showing the save dialog
       restoreCodeTheme();
       restoreCodeTheme = undefined;
+      restoreListGutters();
+      restoreListGutters = undefined;
       el.classList.remove("pdf-export");
       for (const { parent, img, svg } of replaced) {
         parent.replaceChild(svg, img);
@@ -728,6 +735,7 @@ export const MarkdownViewer = forwardRef<MarkdownViewerHandle, MarkdownViewerPro
     } catch (e) {
       console.error("PDF export failed:", e);
       restoreCodeTheme?.();
+      restoreListGutters?.();
       el.classList.remove("pdf-export");
       for (const { parent, img, svg } of replaced) {
         if (img.parentNode === parent) parent.replaceChild(svg, img);
