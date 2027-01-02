@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import html2pdf from 'html2pdf.js';
+import { readFileSync } from 'node:fs';
 
 // renderPdfBlob relies on html2pdf.js internals that its public docs do not
 // promise. These run the real library (no mock) so an update that changes any
@@ -47,5 +48,33 @@ describe('html2pdf.js internals used by renderPdfBlob', () => {
     expect(src.default).toContain('this.prop.pdf = this.prop.pdf || new jsPDF(opt.jsPDF)');
     expect(src.default).toContain('var pxPageHeight = Math.floor(canvas.width * this.prop.pageSize.inner.ratio)');
     expect(src.default).toContain('var onRendered = this.opt.html2canvas.onrendered');
+  });
+
+  it('keeps the measurement <img> inline so html2canvas finds the right baseline (#263)', () => {
+    // html2canvas appends a temporary <div> with a span and a 1x1 <img> under
+    // <body> to measure the font baseline (FontMetrics.parseMetrics). Tailwind
+    // preflight's `display: block` would wrap that <img> onto its own line.
+    // Load the real app CSS and check the computed style of that structure,
+    // and that an app image inside #root is not affected.
+    const style = document.createElement('style');
+    style.textContent = readFileSync('src/index.css', 'utf8');
+    const root = document.createElement('div');
+    root.id = 'root';
+    const appImg = document.createElement('img');
+    root.appendChild(appImg);
+    const measure = document.createElement('div');
+    const measureImg = document.createElement('img');
+    measure.appendChild(document.createElement('span'));
+    measure.appendChild(measureImg);
+    document.head.appendChild(style);
+    document.body.append(root, measure);
+    try {
+      expect(getComputedStyle(measureImg).display).toBe('inline-block');
+      expect(getComputedStyle(appImg).display).not.toBe('inline-block');
+    } finally {
+      style.remove();
+      root.remove();
+      measure.remove();
+    }
   });
 });
