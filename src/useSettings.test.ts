@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 
 vi.mock('@tauri-apps/plugin-fs', () => import('./test/mocks/tauri-fs'));
 vi.mock('@tauri-apps/api/path', () => import('./test/mocks/tauri-path'));
@@ -9,6 +10,12 @@ vi.mock('@tauri-apps/api/core', () => import('./test/mocks/tauri-core'));
 import { useSettings, migrateStored, darkPreset, lightPreset, systemPreset, presets } from './useSettings';
 
 describe('useSettings', () => {
+  it('hands the native window theme back to the OS while the System preset is selected', async () => {
+    renderHook(() => useSettings());
+    await act(async () => {});
+    expect(getCurrentWindow().setTheme).toHaveBeenLastCalledWith(null);
+  });
+
   it('has dark, light, and system presets', () => {
     expect(presets.dark).toBe(darkPreset);
     expect(presets.light).toBe(lightPreset);
